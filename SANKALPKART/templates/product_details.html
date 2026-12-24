@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ product.name }} | {{ site_settings.business_name }}</title>
+    <meta name="description" content="{{ product.name }} - Explore {{ site_settings.business_name }}.">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/product_details.css') }}">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="product-header">
+        <div class="header-inner">
+
+            <a class="brand-logo" href="{{ url_for('home') }}">
+                {{ site_settings.business_name }}
+            </a>
+
+            <button class="mobile-menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false"
+                onclick="toggleProductMenu(this)">
+                ☰
+            </button>
+
+            <nav class="desktop-nav" id="productNavigation">
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="{{ url_for('furniture_page') }}">Furniture</a>
+                <a href="{{ url_for('electronics_page') }}">Electronics</a>
+            </nav>
+
+        </div>
+    </header>
+
+
+    <!-- PRODUCT DETAILS -->
+    <main class="product-page">
+
+        <!-- BREADCRUMB -->
+        <div class="breadcrumb">
+            <a href="{{ url_for('home') }}">Home</a>
+            <span>/</span>
+
+            <a
+                href="{{ url_for('furniture_page') if product.main_category == 'Furniture' else url_for('electronics_page') }}">
+                {{ product.main_category or 'Products' }}
+            </a>
+
+            <span>/</span>
+            <span>{{ product.name }}</span>
+        </div>
+
+
+        <div class="product-layout">
+
+            <!-- PRODUCT IMAGE -->
+            <div class="product-gallery">
+
+                <div class="product-image-box">
+
+                    {% if product.image_filename %}
+
+                    <img class="product-image"
+                        src="{{ url_for('static', filename='uploads/products/' ~ product.image_filename) }}"
+                        alt="{{ product.name }}" fetchpriority="high">
+
+                    {% else %}
+
+                    <div class="image-placeholder">
+                        <span>📦</span>
+                        <p>Product image coming soon</p>
+                    </div>
+
+                    {% endif %}
+
+                </div>
+
+                <p class="gallery-caption">
+                    Quality products, thoughtfully selected by
+                    {{ site_settings.business_name }}
+                </p>
+
+            </div>
+
+
+            <!-- PRODUCT INFORMATION -->
+            <section class="product-information">
+
+                <span class="category-label">
+                    ✦ {{ product.main_category or 'PRODUCT' }}
+                </span>
+
+
+                {% if product.brand %}
+                <p class="product-brand">
+                    Brand: <strong>{{ product.brand }}</strong>
+                </p>
+                {% endif %}
+
+
+                <h1 class="product-title">
+                    {{ product.name }}
+                </h1>
+
+                <div class="title-divider"></div>
+
+
+                <!-- PRODUCT OVERVIEW -->
+                {% if product.description %}
+
+                <div class="product-description compact-description">
+                    <h2>Product Overview</h2>
+
+                    <p>
+                        {{ product.description | truncate(180, True, '...') }}
+                    </p>
+                </div>
+
+                {% endif %}
+
+
+                <!-- ID PRICING -->
+                {% set id_count = product.id_count|default(1)|int %}
+                {% set extra_money = product.extra_money|default(0)|int %}
+
+                <div class="price-card">
+
+                    <span class="price-label">
+                        PRICING --
+                    </span>
+
+                    <div class="price-value">
+
+                        {% if id_count == 2 %}
+                        <span class="id-price-main">{{ id_count }} ID</span>
+                        {% else %}
+                        <span class="id-price-main">{{ id_count }} ID</span>
+                        {% endif %}
+
+                        {% if extra_money > 0 %}
+                        <span class="id-price-extra">
+                            + ₹{{ "{:,}".format(extra_money) }} EXTRA
+                        </span>
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+
+                <!-- AVAILABILITY -->
+                <div class="availability-row">
+
+                    {% if product.stock|default(0)|int > 0 %}
+
+                    <span class="availability-status available">
+                        Available
+                    </span>
+
+                    {% else %}
+
+                    <span class="availability-status unavailable">
+                        Currently Unavailable
+                    </span>
+
+                    {% endif %}
+
+                </div>
+
+
+                <!-- KEY SPECIFICATIONS -->
+                {% if product.specifications %}
+
+                <section class="specification-card compact-specifications">
+
+                    <div class="specification-heading">
+                        <div class="specification-icon">✧</div>
+                        <h2>Key Specifications</h2>
+                    </div>
+
+                    <div class="specification-content">
+                        {{ product.specifications }}
+                    </div>
+
+                </section>
+
+                {% endif %}
+
+
+                <!-- TRUST INFORMATION -->
+                <div class="trust-strip">
+
+                    <div class="trust-item">
+                        <span class="trust-icon">✓</span>
+                        <div>
+                            <strong>Quality Products</strong>
+                            <small>Carefully selected</small>
+                        </div>
+                    </div>
+
+                    <div class="trust-item">
+                        <span class="trust-icon">☎</span>
+                        <div>
+                            <strong>Direct Assistance</strong>
+                            <small>Talk to our team</small>
+                        </div>
+                    </div>
+
+                    <div class="trust-item">
+                        <span class="trust-icon">◆</span>
+                        <div>
+                            <strong>Easy Enquiry</strong>
+                            <small>WhatsApp support</small>
+                        </div>
+                    </div>
+
+                </div>
+
+
+                <!-- WHATSAPP AND CALL BUTTONS -->
+                <div class="product-enquiry-actions">
+
+                    {% if whatsapp_digits %}
+
+                    <a class="enquiry-button whatsapp-button"
+                        href="https://wa.me/{{ whatsapp_digits }}?text={{ ('Hi, I am interested in ' ~ product.name ~ '. Please share its price, availability and more details.')|urlencode }}"
+                        target="_blank" rel="noopener noreferrer">
+
+                        <span class="button-icon">☘</span>
+                        Enquire on WhatsApp
+
+                    </a>
+
+                    {% endif %}
+
+
+                    {% if phone_digits %}
+
+                    <a class="enquiry-button call-button" href="tel:{{ phone_digits }}">
+
+                        <span class="button-icon">☎</span>
+                        Call Us
+
+                    </a>
+
+                    {% endif %}
+
+                </div>
+
+
+                {% if not whatsapp_digits or not phone_digits %}
+
+                <small class="contact-warning">
+                    Please configure your contact numbers from
+                    Admin → Website Settings.
+                </small>
+
+                {% endif %}
+
+            </section>
+
+        </div>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="product-footer">
+
+        <p class="footer-business">
+            {{ site_settings.business_name }}
+        </p>
+
+        <p>
+            &copy; 2026 {{ site_settings.business_name }}.
+            All rights reserved.
+        </p>
+
+    </footer>
+
+
+    <!-- MOBILE MENU -->
+    <script>
+        function toggleProductMenu(button) {
+
+            const navigation =
+                document.getElementById("productNavigation");
+
+            const isOpen = navigation.classList.toggle("open");
+
+            button.setAttribute("aria-expanded", isOpen);
+            button.textContent = isOpen ? "✕" : "☰";
+        }
+    </script>
+
+</body>
+
+</html>

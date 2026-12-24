@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sankalpkart | Admin Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+
+<body>
+    <div class="layout">
+
+        <aside class="sidebar">
+            <div class="brand">SANKALPKART</div>
+            <div class="brand-subtitle">Product Management System</div>
+
+            <div class="menu-label">Main Menu</div>
+
+            <a class="nav-link active" href="{{ url_for('admin.dashboard') }}">
+                ▦ &nbsp; Dashboard
+            </a>
+
+            <a class="nav-link" href="{{ url_for('admin.add_product') }}">
+                ▣ &nbsp; Add Product
+            </a>
+
+            <a class="nav-link" href="{{ url_for('admin.manage_products') }}">
+                ◫ &nbsp; Manage Products
+            </a>
+            <a class="nav-link" href="{{ url_for('admin.website_settings') }}">
+                ⚙ &nbsp; Website Settings
+            </a>
+
+            <a class="nav-link" href="{{ url_for('admin.change_password') }}">
+                🔒 &nbsp; Change Password
+            </a>
+
+            <a class="nav-link" href="{{ url_for('admin.add_product') }}">
+                ₹ &nbsp; Price Management
+            </a>
+
+            <a class="nav-link" href="{{ url_for('home') }}">
+                ◉ &nbsp; View Website
+            </a>
+
+            <div class="sidebar-bottom">
+                <a class="nav-link" href="{{ url_for('admin.logout') }}">
+                    ⇥ &nbsp; Logout
+                </a>
+            </div>
+        </aside>
+
+        <main class="main">
+
+            <header class="topbar">
+                <div>
+                    <h1>Admin Dashboard</h1>
+                    <p class="muted">Manage your store from one place.</p>
+                </div>
+
+                <div class="admin-chip">
+                    👤 {{ session.get("admin_username", "Admin") }}
+                </div>
+            </header>
+
+            <section class="welcome">
+                <h2>
+                    Welcome back,
+                    {{ session.get("admin_username", "Admin") }}!
+                </h2>
+
+                <p>
+                    Add products, upload images, update selling prices,
+                    and maintain product specifications.
+                </p>
+            </section>
+
+            <!-- Live database statistics -->
+            <section class="stats">
+
+                <div class="stat-card">
+                    <div class="stat-title">Total Products</div>
+                    <div class="stat-number">{{ total_products }}</div>
+                    <p class="muted">Products in your database</p>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-title">Products In Stock</div>
+                    <div class="stat-number">{{ products_in_stock }}</div>
+                    <p class="muted">Products with stock available</p>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-title">Unavailable Products</div>
+                    <div class="stat-number">{{ unavailable_products }}</div>
+                    <p class="muted">Hidden from customers</p>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-title">Price Updates</div>
+                    <div class="stat-number">{{ price_updates }}</div>
+                    <p class="muted">Recorded price changes</p>
+                </div>
+
+            </section>
+
+            <h2 class="section-title">Quick Actions</h2>
+
+            <section class="actions">
+
+                <div class="action-card">
+                    <div class="action-icon">📦</div>
+
+                    <h3>Add a Product</h3>
+
+                    <p>
+                        Enter product details, final selling price,
+                        stock, specifications, and an image.
+                    </p>
+
+                    <a class="btn" href="{{ url_for('admin.add_product') }}">
+                        Add Product
+                    </a>
+                </div>
+
+                <div class="action-card">
+                    <div class="action-icon">⚙️</div>
+                    <h3>Control Your Website</h3>
+                    <p>Change your business name, tagline, phone number, WhatsApp number and enquiry message.</p>
+                    <a class="btn" href="{{ url_for('admin.website_settings') }}">Website Settings</a>
+                </div>
+
+                <div class="action-card">
+                    <div class="action-icon">🗂️</div>
+                    <h3>Manage Products</h3>
+                    <p>View products, mark them unavailable, restore them or permanently delete them.</p>
+                    <a class="btn" href="{{ url_for('admin.manage_products') }}">Manage Products</a>
+                </div>
+
+                <div class="action-card">
+                    <div class="action-icon">₹</div>
+
+                    <h3>Update Selling Prices</h3>
+
+                    <p>
+                        Manage final customer selling prices.
+                        Price editing will be connected next.
+                    </p>
+
+                    <a class="btn" href="{{ url_for('admin.add_product') }}">
+                        Open Product Form
+                    </a>
+                </div>
+
+            </section>
+
+            <footer class="footer">
+                © Sankalpkart Admin Panel
+            </footer>
+
+        </main>
+    </div>
+</body>
+
+</html>

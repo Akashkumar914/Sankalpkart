@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} | {{ site_settings.business_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <header>
+        <a class="logo" href="{{ url_for('home') }}">{{ site_settings.business_name }}</a>
+        <form class="search-box" action="{{ request.path }}" method="GET">
+            <input type="search" name="q" placeholder="Search {{ page_title|lower }}..." value="{{ search_query }}">
+            <button type="submit">Search</button>
+        </form>
+        <nav>
+            <a href="{{ url_for('home') }}">Home</a>
+            <a class="{% if main_category == 'Furniture' %}active-nav{% endif %}"
+                href="{{ url_for('furniture_page') }}">Furniture</a>
+            <a class="{% if main_category == 'Electronics' %}active-nav{% endif %}"
+                href="{{ url_for('electronics_page') }}">Electronics</a>
+            {% if phone_digits %}<a href="tel:{{ phone_digits }}">Call Us</a>{% endif %}
+
+        </nav>
+    </header>
+
+    <main>
+        <section class="category-hero {{ 'furniture-hero' if main_category == 'Furniture' else 'electronics-hero' }}">
+            <div>
+                <span class="category-kicker">SANKALPKART COLLECTION</span>
+                <h1>{{ page_title }}</h1>
+                <p>{{ page_description }}</p>
+                <span class="category-count">{{ products|length }} products available</span>
+            </div>
+        </section>
+
+        <section class="products-section" id="product-list">
+            <h2>{{ page_title }} Products</h2>
+            <p class="products-intro">Browse our {{ page_title|lower }} collection.</p>
+            <p class="results-count">{{ products|length }} product(s) found</p>
+            {% if products %}
+            <div class="product-grid">
+                {% for product in products %}
+                <article class="product-card">
+                    <div class="product-image">
+                        {% if product.image_filename %}
+                        <img src="{{ url_for('static', filename='uploads/products/' ~ product.image_filename) }}"
+                            alt="{{ product.name }}" loading="lazy">
+                        {% else %}
+                        <div class="no-product-image"><span>📦</span>
+                            <p>No image available</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="product-details">
+                        <span class="product-category">{{ product.category }}</span>
+                        {% if product.brand %}<p class="product-brand">{{ product.brand }}</p>{% endif %}
+                        <h3>{{ product.name }}</h3>
+                        {% if product.description %}<p class="product-description">{{ product.description }}</p>{% endif
+                        %}
+                        <p class="product-price-label">{{ product.price_label }}</p>
+                        {% if product.stock|int > 0 %}<p class="stock-available">In Stock</p>{% else %}<p
+                            class="stock-unavailable">Currently Unavailable</p>{% endif %}
+                        <a class="shop-button" href="{{ url_for('product_details', product_id=product.id) }}">View
+                            Details</a>
+                        {% if whatsapp_digits %}
+                        <a class="whatsapp-quick"
+                            href="https://wa.me/{{ whatsapp_digits }}?text={{ site_settings.whatsapp_message.replace('{product_name}', product.name)|urlencode }}"
+                            target="_blank" rel="noopener">Enquire on WhatsApp</a>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-products">
+                <div>🛍️</div>
+                <h3>No {{ page_title|lower }} products available yet</h3>
+                <p>New products in this collection will appear here.</p>
+                <a href="{{ url_for('home') }}">Back to Home</a>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+    <footer>
+        <p>© 2026 {{ site_settings.business_name }}. All rights reserved.</p>
+        {% if site_settings.address %}<p>{{ site_settings.address }}</p>{% endif %}
+        {% if site_settings.contact_email %}<p>{{ site_settings.contact_email }}</p>{% endif %}
+    </footer>
+</body>
+
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website Settings | SANKALPKART</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+<style>
+.ws-wrap{max-width:900px;margin:36px auto;padding:0 22px}.ws-head{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:24px}
+.ws-card{background:#fff;border:1px solid #e7e0d5;padding:26px;box-shadow:0 12px 36px rgba(25,35,25,.05)}
+.ws-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.ws-field{display:flex;flex-direction:column;gap:7px}.ws-field.full{grid-column:1/-1}
+.ws-field label{font-size:13px;font-weight:750;color:#333}.ws-field input,.ws-field textarea{width:100%;padding:12px;border:1px solid #ddd;background:#fcfbf8;font:inherit}
+.ws-field small{font-size:11px;color:#777}.ws-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.ws-btn{border:0;padding:12px 18px;background:#81947d;color:#fff;font-weight:750;cursor:pointer;text-decoration:none}.ws-btn.secondary{background:#eeeae2;color:#333}
+.ws-note{background:#f3f5ef;padding:14px 16px;margin:18px 0;color:#53634e;font-size:13px;line-height:1.6}
+.ws-flash{padding:12px;margin-bottom:12px;background:#f2efe6}
+@media(max-width:650px){.ws-grid{grid-template-columns:1fr}.ws-field.full{grid-column:auto}.ws-card{padding:18px}}
+</style>
+</head>
+<body>
+<div class="ws-wrap">
+ <div class="ws-head"><div><p style="letter-spacing:2px;color:#81947d;font-size:11px;font-weight:800">STORE CONTROL CENTRE</p><h1>Website Settings</h1><p style="color:#777">Update the business details shown across your storefront.</p></div>
+ <a class="ws-btn secondary" href="{{ url_for('admin.dashboard') }}">Back to Dashboard</a></div>
+ {% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="ws-flash">{{ message }}</div>{% endfor %}{% endwith %}
+ <form class="ws-card" method="post">
+  <div class="ws-grid">
+   <div class="ws-field"><label for="business_name">Business / Website Name *</label><input id="business_name" name="business_name" value="{{ settings.business_name }}" maxlength="100" required></div>
+   <div class="ws-field"><label for="tagline">Website Tagline</label><input id="tagline" name="tagline" value="{{ settings.tagline }}" maxlength="180"></div>
+   <div class="ws-field"><label for="phone_number">Call Phone Number</label><input id="phone_number" name="phone_number" value="{{ settings.phone_number }}" placeholder="+91 98765 43210"><small>Used by the Call Us buttons.</small></div>
+   <div class="ws-field"><label for="whatsapp_number">WhatsApp Number</label><input id="whatsapp_number" name="whatsapp_number" value="{{ settings.whatsapp_number }}" placeholder="919876543210"><small>Include country code, e.g. 91 for India. Do not include spaces in the final number if possible.</small></div>
+   <div class="ws-field"><label for="contact_email">Contact Email</label><input id="contact_email" type="email" name="contact_email" value="{{ settings.contact_email }}"></div>
+   <div class="ws-field"><label for="address">Business Address</label><input id="address" name="address" value="{{ settings.address }}" maxlength="250"></div>
+   <div class="ws-field full"><label for="whatsapp_message">WhatsApp Enquiry Message</label><textarea id="whatsapp_message" name="whatsapp_message" rows="4" maxlength="500">{{ settings.whatsapp_message }}</textarea><small>Use {product_name} where the product name should appear.</small></div>
+  </div>
+  <div class="ws-note"><strong>Message preview:</strong><br>Hi sir, I am interested in this product: Premium Sofa. Please share its price and more details.</div>
+  <div class="ws-actions"><button class="ws-btn" type="submit">Save Website Settings</button><a class="ws-btn secondary" href="{{ url_for('home') }}" target="_blank">Preview Website</a></div>
+ </form>
+</div>
+</body></html>

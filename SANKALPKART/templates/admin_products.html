@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Manage Products | SANKALPKART</title>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+
+  <style>
+    :root {
+      --green-dark: #153d2e;
+      --green: #26734f;
+      --green-light: #eaf3ec;
+      --gold: #b99555;
+      --gold-light: #f8f1e4;
+      --cream: #f7f6f1;
+      --text: #26372e;
+      --muted: #78847b;
+      --border: #e6e9e2;
+      --white: #ffffff;
+      --red: #b13b36;
+      --shadow: 0 12px 35px rgba(26, 55, 38, .06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .mp-wrap {
+      width: 94%;
+      max-width: 1450px;
+      margin: auto;
+      padding: 35px 0 65px;
+    }
+
+    /* HEADER */
+
+    .mp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .mp-eyebrow {
+      margin: 0 0 7px;
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: 2.5px;
+    }
+
+    .mp-head h1 {
+      margin: 0;
+      color: var(--green-dark);
+      font-size: clamp(27px, 3vw, 36px);
+      font-weight: 850;
+      letter-spacing: -1px;
+    }
+
+    .mp-head p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .mp-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* BUTTONS */
+
+    .mp-btn {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 17px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: var(--gold);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 750;
+      text-decoration: none;
+      cursor: pointer;
+      transition: .2s ease;
+      white-space: nowrap;
+    }
+
+    .mp-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(0, 0, 0, .09);
+    }
+
+    .mp-btn.dark {
+      color: #fff;
+      background: var(--green-dark);
+    }
+
+    .mp-btn.muted {
+      color: var(--green-dark);
+      background: #edf1eb;
+      border-color: #e2e9df;
+    }
+
+    .mp-btn.danger {
+      color: #fff;
+      background: var(--red);
+    }
+
+    .mp-btn.success {
+      color: #fff;
+      background: var(--green);
+    }
+
+    /* SUMMARY */
+
+    .mp-summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .mp-stat {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 20px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .mp-stat-icon {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: var(--green-light);
+      color: var(--green);
+      font-size: 21px;
+    }
+
+    .mp-stat-icon.gold {
+      background: var(--gold-light);
+      color: #a47a36;
+    }
+
+    .mp-stat-icon.red {
+      background: #fbeeed;
+      color: var(--red);
+    }
+
+    .mp-stat-label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .mp-stat-value {
+      display: block;
+      color: var(--green-dark);
+      font-size: 24px;
+      font-weight: 850;
+    }
+
+    /* FILTERS */
+
+    .mp-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .mp-toolbar-title {
+      color: var(--green-dark);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .mp-tools {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin: 0;
+    }
+
+    .mp-tools input,
+    .mp-tools select {
+      min-height: 43px;
+      min-width: 175px;
+      padding: 10px 13px;
+      color: var(--text);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      outline: none;
+      font-size: 13px;
+    }
+
+    .mp-tools input {
+      width: 260px;
+    }
+
+    .mp-tools input:focus,
+    .mp-tools select:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(38, 115, 79, .09);
+    }
+
+    /* FLASH MESSAGES */
+
+    .mp-flash {
+      padding: 13px 16px;
+      margin-bottom: 15px;
+      color: var(--green-dark);
+      background: var(--green-light);
+      border: 1px solid #d6e7d9;
+      border-radius: 9px;
+      font-size: 13px;
+    }
+
+    /* TABLE */
+
+    .mp-table-card {
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+    }
+
+    .mp-table-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 17px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mp-table-top strong {
+      color: var(--green-dark);
+      font-size: 14px;
+    }
+
+    .mp-table-top small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .mp-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .mp-table {
+      width: 100%;
+      min-width: 850px;
+      border-collapse: collapse;
+    }
+
+    .mp-table th {
+      padding: 15px 17px;
+      color: #e9d5a9;
+      background: var(--green-dark);
+      text-align: left;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .mp-table td {
+      padding: 16px 17px;
+      border-bottom: 1px solid #edf0eb;
+      color: var(--text);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    .mp-table tbody tr {
+      transition: background .2s ease;
+    }
+
+    .mp-table tbody tr:hover {
+      background: #f8faf7;
+    }
+
+    .mp-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* PRODUCT */
+
+    .mp-product {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 220px;
+    }
+
+    .mp-product img,
+    .mp-placeholder {
+      width: 59px;
+      height: 59px;
+      flex-shrink: 0;
+      object-fit: cover;
+      background: #f3f3ed;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+
+    .mp-placeholder {
+      display: grid;
+      place-items: center;
+      color: var(--green);
+      font-weight: 850;
+    }
+
+    .mp-product strong {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--green-dark);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .mp-product small {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    /* CATEGORY */
+
+    .mp-category {
+      display: inline-block;
+      padding: 7px 10px;
+      color: var(--green);
+      background: var(--green-light);
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    /* PRICE */
+
+    .mp-price {
+      color: var(--green-dark);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .mp-price small {
+      display: block;
+      margin-top: 5px;
+      color: #a47a36;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* STATUS */
+
+    .mp-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: 30px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .mp-status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .mp-status.available {
+      color: #237447;
+      background: #e8f5eb;
+    }
+
+    .mp-status.unavailable {
+      color: #ad3c36;
+      background: #fbeceb;
+    }
+
+    /* ACTIONS */
+
+    .mp-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .mp-actions form {
+      margin: 0;
+    }
+
+    .mp-actions .mp-btn {
+      min-height: 36px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+    }
+
+    /* EMPTY */
+
+    .mp-empty {
+      padding: 65px 20px;
+      text-align: center;
+      background: #fff;
+    }
+
+    .mp-empty-icon {
+      width: 60px;
+      height: 60px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 15px;
+      color: var(--green);
+      background: var(--green-light);
+      border-radius: 16px;
+      font-size: 27px;
+    }
+
+    .mp-empty h3 {
+      margin: 0 0 8px;
+      color: var(--green-dark);
+    }
+
+    .mp-empty p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* RESPONSIVE */
+
+    @media(max-width: 850px) {
+      .mp-summary {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .mp-stat:last-child {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media(max-width: 600px) {
+      .mp-wrap {
+        width: 94%;
+        padding: 24px 0 45px;
+      }
+
+      .mp-head {
+        align-items: flex-start;
+      }
+
+      .mp-head-actions {
+        width: 100%;
+      }
+
+      .mp-head-actions .mp-btn {
+        flex: 1;
+      }
+
+      .mp-summary {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .mp-stat:last-child {
+        grid-column: auto;
+      }
+
+      .mp-stat {
+        padding: 15px;
+      }
+
+      .mp-toolbar {
+        align-items: stretch;
+      }
+
+      .mp-tools {
+        width: 100%;
+      }
+
+      .mp-tools input,
+      .mp-tools select {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .mp-tools .mp-btn {
+        flex: 1;
+      }
+
+      .mp-table-top {
+        padding: 15px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="mp-wrap">
+
+    <!-- HEADER -->
+    <header class="mp-head">
+
+      <div>
+        <p class="mp-eyebrow">SANKALPKART INVENTORY</p>
+        <h1>Manage Products</h1>
+        <p>Manage your Furniture and Electronics collection.</p>
+      </div>
+
+      <div class="mp-head-actions">
+
+        <a class="mp-btn muted" href="{{ url_for('admin.dashboard') }}">
+          ← Dashboard
+        </a>
+
+        <a class="mp-btn" href="{{ url_for('admin.add_product') }}">
+          + Add Product
+        </a>
+
+      </div>
+
+    </header>
+
+
+    <!-- FLASH MESSAGES -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="mp-flash">
+      {{ message }}
+    </div>
+    {% endfor %}
+    {% endwith %}
+
+
+    <!-- INVENTORY SUMMARY -->
+    <section class="mp-summary">
+
+      <div class="mp-stat">
+        <div class="mp-stat-icon">▦</div>
+        <div>
+          <span class="mp-stat-label">Products in current view</span>
+          <strong class="mp-stat-value">{{ products|length }}</strong>
+        </div>
+      </div>
+
+      <div class="mp-stat">
+        <div class="mp-stat-icon gold">✓</div>
+        <div>
+          <span class="mp-stat-label">Available in current view</span>
+          <strong class="mp-stat-value">
+            {{ products|selectattr('visible', 'equalto', 1)|list|length }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="mp-stat">
+        <div class="mp-stat-icon red">!</div>
+        <div>
+          <span class="mp-stat-label">Unavailable in current view</span>
+          <strong class="mp-stat-value">
+            {{ products|rejectattr('visible', 'equalto', 1)|list|length }}
+          </strong>
+        </div>
+      </div>
+
+    </section>
+
+
+    <!-- SEARCH AND FILTERS -->
+    <section class="mp-toolbar">
+
+      <div class="mp-toolbar-title">
+        Product Inventory
+      </div>
+
+      <form class="mp-tools" method="get">
+
+        <input type="search" name="q" value="{{ search }}" placeholder="Search product or brand...">
+
+        <select name="status">
+          <option value="all" {% if status_filter=='all' %}selected{% endif %}>
+            All products
+          </option>
+
+          <option value="available" {% if status_filter=='available' %}selected{% endif %}>
+            Available
+          </option>
+
+          <option value="unavailable" {% if status_filter=='unavailable' %}selected{% endif %}>
+            Unavailable
+          </option>
+        </select>
+
+        <button class="mp-btn dark" type="submit">
+          Search
+        </button>
+
+        <a class="mp-btn muted" href="{{ url_for('admin.manage_products') }}">
+          Reset
+        </a>
+
+      </form>
+
+    </section>
+
+
+    <!-- PRODUCT TABLE -->
+    <section class="mp-table-card">
+
+      <div class="mp-table-top">
+        <strong>All Products</strong>
+        <small>{{ products|length }} product(s) shown</small>
+      </div>
+
+      {% if products %}
+
+      <div class="mp-table-wrap">
+
+        <table class="mp-table">
+
+          <thead>
+            <tr>
+              <th>PRODUCT</th>
+              <th>CATEGORY</th>
+              <th>ID PRICING</th>
+              <th>AVAILABILITY</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            {% for product in products %}
+
+            <tr>
+
+              <!-- PRODUCT -->
+              <td>
+                <div class="mp-product">
+
+                  {% if product['image_filename'] %}
+
+                  <img src="{{ url_for('static', filename='uploads/products/' ~ product['image_filename']) }}"
+                    alt="{{ product['name'] }}">
+
+                  {% else %}
+
+                  <div class="mp-placeholder">
+                    SK
+                  </div>
+
+                  {% endif %}
+
+                  <div>
+                    <strong>{{ product['name'] }}</strong>
+
+                    <small>
+                      {{ product['category'] }}
+                      {% if product['brand'] %}
+                      · {{ product['brand'] }}
+                      {% endif %}
+                    </small>
+                  </div>
+
+                </div>
+              </td>
+
+
+              <!-- CATEGORY -->
+              <td>
+                <span class="mp-category">
+                  {{ product['main_category'] or 'Electronics' }}
+                </span>
+              </td>
+
+
+              <!-- ID PRICING -->
+              <td>
+
+                {% set ids = product['id_count']|default(1)|int %}
+                {% set extra = product['extra_money']|default(0)|float %}
+
+                <div class="mp-price">
+                  {{ ids }} ID
+
+                  {% if extra > 0 %}
+                  <small>
+                    + ₹{{ '{:,.2f}'.format(extra).rstrip('0').rstrip('.') }} EXTRA
+                  </small>
+                  {% endif %}
+                </div>
+
+              </td>
+
+
+              <!-- STATUS -->
+              <td>
+
+                {% if product['visible']|int == 1 %}
+
+                <span class="mp-status available">
+                  Available
+                </span>
+
+                {% else %}
+
+                <span class="mp-status unavailable">
+                  Unavailable
+                </span>
+
+                {% endif %}
+
+              </td>
+
+
+              <!-- ACTIONS -->
+              <!-- ACTIONS -->
+              <td>
+                <div class="mp-actions">
+
+                  <!-- EDIT PRODUCT -->
+                  <a class="mp-btn dark" href="{{ url_for('admin.edit_product', product_id=product['id']) }}">
+                    Edit
+                  </a>
+
+                  <!-- AVAILABILITY -->
+                  <form method="post"
+                    action="{{ url_for('admin.set_product_availability', product_id=product['id']) }}">
+
+                    {% if product['visible']|int == 1 %}
+
+                    <input type="hidden" name="status" value="unavailable">
+
+                    <button class="mp-btn muted" type="submit">
+                      Mark unavailable
+                    </button>
+
+                    {% else %}
+
+                    <input type="hidden" name="status" value="available">
+
+                    <button class="mp-btn success" type="submit">
+                      Make available
+                    </button>
+
+                    {% endif %}
+
+                  </form>
+
+                  <!-- DELETE PRODUCT -->
+                  <form method="post" action="{{ url_for('admin.delete_product', product_id=product['id']) }}"
+                    onsubmit="return confirm('Permanently delete this product and its image? This cannot be undone.');">
+
+                    <button class="mp-btn danger" type="submit">
+                      Delete
+                    </button>
+
+                  </form>
+
+                </div>
+              </td>
+            </tr>
+
+            {% endfor %}
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      {% else %}
+
+      <div class="mp-empty">
+
+        <div class="mp-empty-icon">▦</div>
+
+        <h3>No products found</h3>
+
+        <p>
+          Try another search or add a new product to your inventory.
+        </p>
+
+        <a class="mp-btn" href="{{ url_for('admin.add_product') }}">
+          + Add Your First Product
+        </a>
+
+      </div>
+
+      {% endif %}
+
+    </section>
+
+  </div>
+
+</body>
+
+</html>
