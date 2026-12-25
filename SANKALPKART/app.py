@@ -21,17 +21,34 @@ from supabase import create_client
 
 app = Flask(__name__)
 
+
 # ==================================================
 # SUPABASE CONNECTION
 # ==================================================
-# Set these two values in Render > Environment.
-# Never put the secret key in GitHub or frontend code.
-SUPABASE_URL = os.environ.get("SUPABASE_URL")
-SUPABASE_SECRET_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+
+from supabase import create_client
+
+SUPABASE_URL = os.environ.get(
+    "SUPABASE_URL", ""
+).strip()
+
+# Support both environment variable names
+SUPABASE_SECRET_KEY = (
+    os.environ.get("SUPABASE_SECRET_KEY", "").strip()
+    or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+)
 
 supabase = None
+
 if SUPABASE_URL and SUPABASE_SECRET_KEY:
-    supabase = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY)
+    if not SUPABASE_URL.startswith("https://"):
+        raise RuntimeError("Invalid Supabase URL")
+
+    supabase = create_client(
+        SUPABASE_URL,
+        SUPABASE_SECRET_KEY
+    )
+
 
 PROJECT_FOLDER = Path(__file__).resolve().parent
 SECRET_KEY_FILE = PROJECT_FOLDER / ".flask_secret_key"
