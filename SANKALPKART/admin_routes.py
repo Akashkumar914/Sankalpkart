@@ -26,7 +26,7 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
 
-# Default values used by the storefront and the Admin > Website Settings page.
+# Default values used by the storefront and Admin > Website Settings.
 DEFAULT_WEBSITE_SETTINGS = {
     "business_name": "SANKALPKART",
     "tagline": "Thoughtful living, beautifully chosen.",
@@ -34,12 +34,15 @@ DEFAULT_WEBSITE_SETTINGS = {
     "whatsapp_number": "",
     "contact_email": "",
     "address": "",
-    "whatsapp_message": "Hi sir, I am interested in this product: {product_name}. Please share its price and more details.",
+    "whatsapp_message": (
+        "Hi sir, I am interested in this product: {product_name}. "
+        "Please share its price and more details."
+    ),
 }
 
 
 def ensure_website_settings():
-    """Create website settings storage and seed defaults without overwriting edits."""
+    """Create settings storage and seed defaults without overwriting edits."""
     with get_db_connection() as connection:
         connection.execute("""
             CREATE TABLE IF NOT EXISTS website_settings (
@@ -47,9 +50,14 @@ def ensure_website_settings():
                 setting_value TEXT NOT NULL DEFAULT ''
             )
         """)
+
         for key, value in DEFAULT_WEBSITE_SETTINGS.items():
             connection.execute(
-                "INSERT OR IGNORE INTO website_settings (setting_key, setting_value) VALUES (?, ?)",
+                """
+                INSERT OR IGNORE INTO website_settings
+                (setting_key, setting_value)
+                VALUES (?, ?)
+                """,
                 (key, value),
             )
 
@@ -93,29 +101,43 @@ def ensure_product_columns():
 
         if "main_category" not in columns:
             connection.execute(
-                "ALTER TABLE products ADD COLUMN main_category TEXT NOT NULL DEFAULT 'Electronics'"
+                "ALTER TABLE products "
+                "ADD COLUMN main_category TEXT NOT NULL DEFAULT 'Electronics'"
             )
 
         if "visible" not in columns:
             connection.execute(
-                "ALTER TABLE products ADD COLUMN visible INTEGER NOT NULL DEFAULT 1"
+                "ALTER TABLE products "
+                "ADD COLUMN visible INTEGER NOT NULL DEFAULT 1"
             )
 
-        # Classify existing records using their current subcategory values.
-        rows = connection.execute("SELECT id, category FROM products").fetchall()
+        # Classify existing records using their old category values.
+        rows = connection.execute(
+            "SELECT id, category FROM products"
+        ).fetchall()
+
         for row in rows:
-            subcategory = (row["category"] or "").strip().lower()
+            old_category = (row["category"] or "").strip().lower()
+
             furniture_terms = (
-                "furniture", "centre table", "dressing table", "sofa",
-                "bed", "wardrobe", "dining table"
+                "furniture",
+                "centre table",
+                "dressing table",
+                "sofa",
+                "bed",
+                "wardrobe",
+                "dining table",
             )
+
             main_category = (
-                "Furniture" if any(term in subcategory for term in furniture_terms)
+                "Furniture"
+                if any(term in old_category for term in furniture_terms)
                 else "Electronics"
             )
+
             connection.execute(
                 "UPDATE products SET main_category = ? WHERE id = ?",
-                (main_category, row["id"])
+                (main_category, row["id"]),
             )
 
 
@@ -159,13 +181,17 @@ def dashboard():
         return redirect(url_for("admin.login"))
 
     ensure_product_columns()
+
     with get_db_connection() as connection:
         total_products = connection.execute(
             "SELECT COUNT(*) FROM products"
         ).fetchone()[0]
 
         products_in_stock = connection.execute(
-            "SELECT COUNT(*) FROM products WHERE stock > 0 AND visible = 1"
+            """
+            SELECT COUNT(*) FROM products
+            WHERE stock > 0 AND visible = 1
+            """
         ).fetchone()[0]
 
         unavailable_products = connection.execute(
@@ -194,7 +220,6 @@ def add_product():
     if "admin_id" not in session:
         return redirect(url_for("admin.login"))
 
-    # Ensure the new fields exist in the existing SQLite database.
     try:
         ensure_product_columns()
     except sqlite3.Error:
@@ -210,48 +235,49 @@ def add_product():
 
     if request.method == "POST":
         name = request.form.get("name", "").strip()
-        main_category = request.form.get("main_category", "").strip()
-        category = request.form.get("category", "").strip()
-        description = request.form.get("description", "").strip()
+        main_category = request.form.get(
+            "main_category", ""
+        ).strip()
 
-        allowed_subcategories = {
-            "Furniture": {
-                "Centre Table", "Dressing Table", "Sofa", "Bed", "Wardrobe",
-                "Dining Table", "Office Furniture", "Other Furniture"
-            },
-            "Electronics": {
-                "Refrigerator", "Dishwasher", "LED TV", "LED Panel Light",
-                "Washing Machine", "Battery & Inverter", "Projector", "Cooler",
-                "Water Purifier", "Other Electronics"
-            },
-        }
+        # No subcategory is required.
+        # The database category column stores the main category.
+        category = main_category
 
-        if main_category not in allowed_subcategories:
-            flash("Please select Furniture or Electronics.", "error")
-            return redirect(url_for("admin.add_product"))
+        description = request.form.get(
+            "description", ""
+        ).strip()
 
-        if category not in allowed_subcategories[main_category]:
-            flash("Please select a valid subcategory for the selected category.", "error")
-            return redirect(url_for("admin.add_product"))
         specifications = request.form.get(
             "specifications", ""
         ).strip()
+
         image = request.files.get("image")
+
+        # Only Furniture and Electronics are allowed.
+        allowed_categories = {"Furniture", "Electronics"}
+
+        if main_category not in allowed_categories:
+            flash(
+                "Please select Furniture or Electronics.",
+                "error",
+            )
+            return redirect(url_for("admin.add_product"))
+
+        if not name:
+            flash(
+                "Product name is required.",
+                "error",
+            )
+            return redirect(url_for("admin.add_product"))
 
         # Save a brand only when the checkbox is checked.
         has_brand = request.form.get("has_brand") == "yes"
+
         brand = (
             request.form.get("brand", "").strip()
             if has_brand
             else ""
         )
-
-        if not name or not category:
-            flash(
-                "Product name and category are required.",
-                "error",
-            )
-            return redirect(url_for("admin.add_product"))
 
         if has_brand and not brand:
             flash(
@@ -261,12 +287,16 @@ def add_product():
             return redirect(url_for("admin.add_product"))
 
         if len(name) > 150 or len(brand) > 100:
-            flash("Product name or brand is too long.", "error")
+            flash(
+                "Product name or brand is too long.",
+                "error",
+            )
             return redirect(url_for("admin.add_product"))
 
         # Validate number of IDs.
         try:
             id_count_text = request.form.get("id_count", "")
+
             if not id_count_text.isdigit():
                 raise ValueError
 
@@ -277,7 +307,8 @@ def add_product():
 
         except ValueError:
             flash(
-                "Number of IDs must be a whole number between 1 and 100000.",
+                "Number of IDs must be a whole number "
+                "between 1 and 100000.",
                 "error",
             )
             return redirect(url_for("admin.add_product"))
@@ -305,9 +336,15 @@ def add_product():
             return redirect(url_for("admin.add_product"))
 
         # Availability replaces the old numeric stock input.
-        availability = request.form.get("availability", "available").strip()
+        availability = request.form.get(
+            "availability", "available"
+        ).strip()
+
         if availability not in {"available", "unavailable"}:
-            flash("Please choose Available or Unavailable.", "error")
+            flash(
+                "Please choose Available or Unavailable.",
+                "error",
+            )
             return redirect(url_for("admin.add_product"))
 
         is_available = availability == "available"
@@ -391,20 +428,26 @@ def add_product():
                 )
                 return redirect(url_for("admin.add_product"))
 
-        # Build the customer-facing label.
-        id_label = "1 SINGLE ID" if id_count == 1 else f"{id_count} DOUBLE ID"
+        # Build the customer-facing ID label.
+        id_label = (
+            "1 ID"
+            if id_count == 1
+            else f"{id_count} IDs"
+        )
 
         if extra_money > 0:
             formatted_extra = (
                 f"{extra_money:,.2f}".rstrip("0").rstrip(".")
             )
-            price_label = f"{id_label} + ₹{formatted_extra} EXTRA"
+            price_label = (
+                f"{id_label} + ₹{formatted_extra} EXTRA"
+            )
         else:
             price_label = id_label
 
         # Save product details.
-        # The legacy price column is required by the existing database.
-        # It is set to 0 because this form no longer collects a numeric price.
+        # The legacy price column is required by the database.
+        # It is set to 0 because this form does not collect a numeric price.
         try:
             with get_db_connection() as connection:
                 connection.execute(
@@ -469,7 +512,12 @@ def add_product():
             price_label,
         )
 
-        flash("Product added successfully! You can now manage its availability.", "success")
+        flash(
+            "Product added successfully! "
+            "You can now manage its availability.",
+            "success",
+        )
+
         return redirect(url_for("admin.manage_products"))
 
     return render_template("add_product.html")
@@ -479,28 +527,20 @@ def add_product():
 # EDIT EXISTING PRODUCT
 # --------------------------------------------------
 
-@admin_bp.route("/products/<int:product_id>/edit", methods=["GET", "POST"])
+@admin_bp.route(
+    "/products/<int:product_id>/edit",
+    methods=["GET", "POST"],
+)
 def edit_product(product_id):
     if "admin_id" not in session:
         return redirect(url_for("admin.login"))
 
     ensure_product_columns()
 
-    allowed_subcategories = {
-        "Furniture": {
-            "Centre Table", "Dressing Table", "Sofa", "Bed", "Wardrobe",
-            "Dining Table", "Office Furniture", "Other Furniture"
-        },
-        "Electronics": {
-            "Refrigerator", "Dishwasher", "LED TV", "LED Panel Light",
-            "Washing Machine", "Battery & Inverter", "Projector", "Cooler",
-            "Water Purifier", "Other Electronics"
-        },
-    }
-
     with get_db_connection() as connection:
         product = connection.execute(
-            "SELECT * FROM products WHERE id = ?", (product_id,)
+            "SELECT * FROM products WHERE id = ?",
+            (product_id,),
         ).fetchone()
 
     if product is None:
@@ -509,58 +549,133 @@ def edit_product(product_id):
 
     if request.method == "POST":
         name = request.form.get("name", "").strip()
-        main_category = request.form.get("main_category", "").strip()
-        category = request.form.get("category", "").strip()
-        description = request.form.get("description", "").strip()
-        specifications = request.form.get("specifications", "").strip()
+
+        main_category = request.form.get(
+            "main_category", ""
+        ).strip()
+
+        # No subcategory is required.
+        category = main_category
+
+        description = request.form.get(
+            "description", ""
+        ).strip()
+
+        specifications = request.form.get(
+            "specifications", ""
+        ).strip()
 
         has_brand = request.form.get("has_brand") == "yes"
-        brand = request.form.get("brand", "").strip() if has_brand else ""
+
+        brand = (
+            request.form.get("brand", "").strip()
+            if has_brand
+            else ""
+        )
 
         if not name or len(name) > 150:
-            flash("Enter a valid product name (maximum 150 characters).", "error")
-            return redirect(url_for("admin.edit_product", product_id=product_id))
+            flash(
+                "Enter a valid product name "
+                "(maximum 150 characters).",
+                "error",
+            )
+            return redirect(
+                url_for(
+                    "admin.edit_product",
+                    product_id=product_id,
+                )
+            )
 
-        if main_category not in allowed_subcategories:
-            flash("Select a valid main category.", "error")
-            return redirect(url_for("admin.edit_product", product_id=product_id))
-
-        if category not in allowed_subcategories[main_category]:
-            flash("Select a valid product subcategory.", "error")
-            return redirect(url_for("admin.edit_product", product_id=product_id))
+        if main_category not in {"Furniture", "Electronics"}:
+            flash(
+                "Select Furniture or Electronics.",
+                "error",
+            )
+            return redirect(
+                url_for(
+                    "admin.edit_product",
+                    product_id=product_id,
+                )
+            )
 
         if has_brand and (not brand or len(brand) > 100):
-            flash("Enter a valid brand name.", "error")
-            return redirect(url_for("admin.edit_product", product_id=product_id))
+            flash(
+                "Enter a valid brand name.",
+                "error",
+            )
+            return redirect(
+                url_for(
+                    "admin.edit_product",
+                    product_id=product_id,
+                )
+            )
 
+        # Validate number of IDs.
         try:
             id_count_text = request.form.get("id_count", "")
+
             if not id_count_text.isdigit():
                 raise ValueError
+
             id_count = int(id_count_text)
+
             if not 1 <= id_count <= 100000:
                 raise ValueError
-        except ValueError:
-            flash("Number of IDs must be between 1 and 100000.", "error")
-            return redirect(url_for("admin.edit_product", product_id=product_id))
 
+        except ValueError:
+            flash(
+                "Number of IDs must be between 1 and 100000.",
+                "error",
+            )
+            return redirect(
+                url_for(
+                    "admin.edit_product",
+                    product_id=product_id,
+                )
+            )
+
+        # Validate extra money.
         try:
-            extra_money = Decimal(request.form.get("extra_money", "0"))
+            extra_money = Decimal(
+                request.form.get("extra_money", "0")
+            )
+
             if (
                 not extra_money.is_finite()
                 or extra_money < 0
                 or extra_money > Decimal("999999999")
             ):
                 raise ValueError
-            extra_money = float(extra_money)
-        except (InvalidOperation, ValueError):
-            flash("Enter a valid extra money amount.", "error")
-            return redirect(url_for("admin.edit_product", product_id=product_id))
 
-        availability = request.form.get("availability", "available")
+            extra_money = float(extra_money)
+
+        except (InvalidOperation, ValueError):
+            flash(
+                "Enter a valid extra money amount.",
+                "error",
+            )
+            return redirect(
+                url_for(
+                    "admin.edit_product",
+                    product_id=product_id,
+                )
+            )
+
+        availability = request.form.get(
+            "availability", "available"
+        )
+
         if availability not in {"available", "unavailable"}:
-            flash("Select a valid availability status.", "error")
-            return redirect(url_for("admin.edit_product", product_id=product_id))
+            flash(
+                "Select a valid availability status.",
+                "error",
+            )
+            return redirect(
+                url_for(
+                    "admin.edit_product",
+                    product_id=product_id,
+                )
+            )
 
         visible = 1 if availability == "available" else 0
         stock = visible
@@ -569,24 +684,43 @@ def edit_product(product_id):
         image_filename = product["image_filename"] or ""
         new_image_path = None
         old_image_filename = product["image_filename"] or ""
+
         image = request.files.get("image")
 
         if image and image.filename:
             original_name = secure_filename(image.filename)
+
             extension = (
                 original_name.rsplit(".", 1)[-1].lower()
-                if "." in original_name else ""
+                if "." in original_name
+                else ""
             )
 
             if extension not in ALLOWED_IMAGE_EXTENSIONS:
-                flash("Upload a JPG, JPEG, PNG, or WebP image.", "error")
-                return redirect(url_for("admin.edit_product", product_id=product_id))
+                flash(
+                    "Upload a JPG, JPEG, PNG, or WebP image.",
+                    "error",
+                )
+                return redirect(
+                    url_for(
+                        "admin.edit_product",
+                        product_id=product_id,
+                    )
+                )
 
             image_data = image.stream.read(MAX_IMAGE_SIZE + 1)
 
             if len(image_data) > MAX_IMAGE_SIZE:
-                flash("Image size must not exceed 5 MB.", "error")
-                return redirect(url_for("admin.edit_product", product_id=product_id))
+                flash(
+                    "Image size must not exceed 5 MB.",
+                    "error",
+                )
+                return redirect(
+                    url_for(
+                        "admin.edit_product",
+                        product_id=product_id,
+                    )
+                )
 
             valid_image = (
                 image_data.startswith(b"\xff\xd8\xff")
@@ -600,24 +734,49 @@ def edit_product(product_id):
             )
 
             if not valid_image:
-                flash("The uploaded file is not a valid image.", "error")
-                return redirect(url_for("admin.edit_product", product_id=product_id))
+                flash(
+                    "The uploaded file is not a valid image.",
+                    "error",
+                )
+                return redirect(
+                    url_for(
+                        "admin.edit_product",
+                        product_id=product_id,
+                    )
+                )
 
             upload_folder = os.path.join(
-                current_app.static_folder, "uploads", "products"
+                current_app.static_folder,
+                "uploads",
+                "products",
             )
+
             os.makedirs(upload_folder, exist_ok=True)
 
             image_filename = f"{uuid.uuid4().hex}.{extension}"
-            new_image_path = os.path.join(upload_folder, image_filename)
+            new_image_path = os.path.join(
+                upload_folder,
+                image_filename,
+            )
 
             try:
                 with open(new_image_path, "wb") as image_file:
                     image_file.write(image_data)
+
             except OSError:
-                current_app.logger.exception("Could not save replacement image")
-                flash("Could not save the new product image.", "error")
-                return redirect(url_for("admin.edit_product", product_id=product_id))
+                current_app.logger.exception(
+                    "Could not save replacement image"
+                )
+                flash(
+                    "Could not save the new product image.",
+                    "error",
+                )
+                return redirect(
+                    url_for(
+                        "admin.edit_product",
+                        product_id=product_id,
+                    )
+                )
 
         try:
             with get_db_connection() as connection:
@@ -638,9 +797,18 @@ def edit_product(product_id):
                     WHERE id = ?
                     """,
                     (
-                        name, category, main_category, brand,
-                        extra_money, id_count, description, specifications,
-                        image_filename, stock, visible, product_id
+                        name,
+                        category,
+                        main_category,
+                        brand,
+                        extra_money,
+                        id_count,
+                        description,
+                        specifications,
+                        image_filename,
+                        stock,
+                        visible,
+                        product_id,
                     ),
                 )
 
@@ -648,57 +816,107 @@ def edit_product(product_id):
                     raise ValueError("Product no longer exists.")
 
         except (sqlite3.Error, ValueError):
-            current_app.logger.exception("Could not update product")
+            current_app.logger.exception(
+                "Could not update product"
+            )
 
-            if new_image_path and os.path.isfile(new_image_path):
+            if (
+                new_image_path
+                and os.path.isfile(new_image_path)
+            ):
                 os.remove(new_image_path)
 
-            flash("Could not update the product. Check the terminal.", "error")
-            return redirect(url_for("admin.edit_product", product_id=product_id))
+            flash(
+                "Could not update the product. Check the terminal.",
+                "error",
+            )
+            return redirect(
+                url_for(
+                    "admin.edit_product",
+                    product_id=product_id,
+                )
+            )
 
         # Remove the old image only after the database update succeeds.
         if new_image_path and old_image_filename:
             old_image_path = os.path.join(
                 current_app.static_folder,
-                "uploads", "products", old_image_filename
+                "uploads",
+                "products",
+                old_image_filename,
             )
+
             try:
                 if os.path.isfile(old_image_path):
                     os.remove(old_image_path)
+
             except OSError:
-                current_app.logger.exception("Could not remove old product image")
+                current_app.logger.exception(
+                    "Could not remove old product image"
+                )
 
         flash("Product updated successfully!", "success")
         return redirect(url_for("admin.manage_products"))
 
-    return render_template("edit_product.html", product=product)
+    return render_template(
+        "edit_product.html",
+        product=product,
+    )
+
 
 # --------------------------------------------------
 # WEBSITE SETTINGS / BRAND CONTROL
 # --------------------------------------------------
 
-@admin_bp.route("/website-settings", methods=["GET", "POST"])
+@admin_bp.route(
+    "/website-settings",
+    methods=["GET", "POST"],
+)
 def website_settings():
     if "admin_id" not in session:
         return redirect(url_for("admin.login"))
 
     ensure_website_settings()
+
     if request.method == "POST":
         fields = (
-            "business_name", "tagline", "phone_number", "whatsapp_number",
-            "contact_email", "address", "whatsapp_message"
+            "business_name",
+            "tagline",
+            "phone_number",
+            "whatsapp_number",
+            "contact_email",
+            "address",
+            "whatsapp_message",
         )
-        values = {field: request.form.get(field, "").strip() for field in fields}
+
+        values = {
+            field: request.form.get(field, "").strip()
+            for field in fields
+        }
 
         if not values["business_name"]:
-            flash("Business name cannot be empty.", "error")
-            return redirect(url_for("admin.website_settings"))
+            flash(
+                "Business name cannot be empty.",
+                "error",
+            )
+            return redirect(
+                url_for("admin.website_settings")
+            )
 
         for field in ("phone_number", "whatsapp_number"):
             raw = values[field]
-            if raw and not re.fullmatch(r"[+0-9()\s-]{7,24}", raw):
-                flash("Enter a valid phone number.", "error")
-                return redirect(url_for("admin.website_settings"))
+
+            if raw and not re.fullmatch(
+                r"[+0-9()\s-]{7,24}",
+                raw,
+            ):
+                flash(
+                    "Enter a valid phone number.",
+                    "error",
+                )
+                return redirect(
+                    url_for("admin.website_settings")
+                )
 
         if "{product_name}" not in values["whatsapp_message"]:
             values["whatsapp_message"] += " {product_name}"
@@ -706,21 +924,43 @@ def website_settings():
         with get_db_connection() as connection:
             for key, value in values.items():
                 connection.execute(
-                    "INSERT INTO website_settings (setting_key, setting_value) VALUES (?, ?) "
-                    "ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value",
+                    """
+                    INSERT INTO website_settings
+                    (setting_key, setting_value)
+                    VALUES (?, ?)
+                    ON CONFLICT(setting_key)
+                    DO UPDATE SET setting_value = excluded.setting_value
+                    """,
                     (key, value),
                 )
 
-        flash("Website settings saved successfully.", "success")
-        return redirect(url_for("admin.website_settings"))
+        flash(
+            "Website settings saved successfully.",
+            "success",
+        )
+        return redirect(
+            url_for("admin.website_settings")
+        )
 
     with get_db_connection() as connection:
         rows = connection.execute(
-            "SELECT setting_key, setting_value FROM website_settings"
+            """
+            SELECT setting_key, setting_value
+            FROM website_settings
+            """
         ).fetchall()
+
     settings = dict(DEFAULT_WEBSITE_SETTINGS)
-    settings.update({row["setting_key"]: row["setting_value"] for row in rows})
-    return render_template("admin_website_settings.html", settings=settings)
+
+    settings.update({
+        row["setting_key"]: row["setting_value"]
+        for row in rows
+    })
+
+    return render_template(
+        "admin_website_settings.html",
+        settings=settings,
+    )
 
 
 # --------------------------------------------------
@@ -733,23 +973,38 @@ def manage_products():
         return redirect(url_for("admin.login"))
 
     ensure_product_columns()
+
     status_filter = request.args.get("status", "all")
     search = request.args.get("q", "").strip()[:100]
 
     sql = "SELECT * FROM products WHERE 1=1"
     params = []
+
     if status_filter == "available":
         sql += " AND visible = 1"
+
     elif status_filter == "unavailable":
         sql += " AND visible = 0"
+
     if search:
-        sql += " AND (name LIKE ? OR category LIKE ? OR brand LIKE ?)"
+        sql += """
+            AND (
+                name LIKE ?
+                OR category LIKE ?
+                OR brand LIKE ?
+            )
+        """
+
         pattern = f"%{search}%"
         params.extend([pattern, pattern, pattern])
+
     sql += " ORDER BY id DESC"
 
     with get_db_connection() as connection:
-        products = connection.execute(sql, params).fetchall()
+        products = connection.execute(
+            sql,
+            params,
+        ).fetchall()
 
     return render_template(
         "admin_products.html",
@@ -759,107 +1014,206 @@ def manage_products():
     )
 
 
-@admin_bp.post("/products/<int:product_id>/availability")
+@admin_bp.post(
+    "/products/<int:product_id>/availability"
+)
 def set_product_availability(product_id):
     if "admin_id" not in session:
         return redirect(url_for("admin.login"))
 
     requested_status = request.form.get("status")
+
     if requested_status not in {"available", "unavailable"}:
         flash("Invalid product status.", "error")
         return redirect(url_for("admin.manage_products"))
 
     visible = 1 if requested_status == "available" else 0
+
     with get_db_connection() as connection:
         result = connection.execute(
-            "UPDATE products SET visible = ?, stock = ? WHERE id = ?",
-            (visible, 1 if visible else 0, product_id),
+            """
+            UPDATE products
+            SET visible = ?, stock = ?
+            WHERE id = ?
+            """,
+            (
+                visible,
+                1 if visible else 0,
+                product_id,
+            ),
         )
+
         if result.rowcount == 0:
             flash("Product not found.", "error")
         else:
             flash(
                 "Product is now available on the website."
-                if visible else "Product marked unavailable and hidden from customers.",
+                if visible
+                else (
+                    "Product marked unavailable and "
+                    "hidden from customers."
+                ),
                 "success",
             )
 
     return redirect(url_for("admin.manage_products"))
 
 
-@admin_bp.post("/products/<int:product_id>/delete")
+@admin_bp.post(
+    "/products/<int:product_id>/delete"
+)
 def delete_product(product_id):
     if "admin_id" not in session:
         return redirect(url_for("admin.login"))
 
-    # Delete the product record and its image only after explicit confirmation.
+    # Delete the product record and its image after confirmation.
     with get_db_connection() as connection:
         product = connection.execute(
-            "SELECT image_filename FROM products WHERE id = ?",
+            """
+            SELECT image_filename
+            FROM products
+            WHERE id = ?
+            """,
             (product_id,),
         ).fetchone()
+
         if product is None:
             flash("Product not found.", "error")
-            return redirect(url_for("admin.manage_products"))
+            return redirect(
+                url_for("admin.manage_products")
+            )
 
         connection.execute(
-            "DELETE FROM price_history WHERE product_id = ?",
+            """
+            DELETE FROM price_history
+            WHERE product_id = ?
+            """,
             (product_id,),
         )
-        connection.execute("DELETE FROM products WHERE id = ?", (product_id,))
+
+        connection.execute(
+            "DELETE FROM products WHERE id = ?",
+            (product_id,),
+        )
 
     image_filename = product["image_filename"]
+
     if image_filename:
         image_path = os.path.join(
-            current_app.static_folder, "uploads", "products", image_filename
+            current_app.static_folder,
+            "uploads",
+            "products",
+            image_filename,
         )
+
         try:
             if os.path.isfile(image_path):
                 os.remove(image_path)
+
         except OSError:
-            current_app.logger.exception("Could not remove deleted product image")
+            current_app.logger.exception(
+                "Could not remove deleted product image"
+            )
 
     flash("Product permanently deleted.", "success")
     return redirect(url_for("admin.manage_products"))
-
 
 
 # --------------------------------------------------
 # CHANGE ADMIN PASSWORD
 # --------------------------------------------------
 
-@admin_bp.route("/change-password", methods=["GET", "POST"])
+@admin_bp.route(
+    "/change-password",
+    methods=["GET", "POST"],
+)
 def change_password():
     if "admin_id" not in session:
         return redirect(url_for("admin.login"))
 
     if request.method == "POST":
-        current_password = request.form.get("current_password", "")
-        new_password = request.form.get("new_password", "")
-        confirm_password = request.form.get("confirm_password", "")
+        current_password = request.form.get(
+            "current_password", ""
+        )
+
+        new_password = request.form.get(
+            "new_password", ""
+        )
+
+        confirm_password = request.form.get(
+            "confirm_password", ""
+        )
 
         with get_db_connection() as connection:
             admin = connection.execute(
-                "SELECT id, password_hash FROM admins WHERE id = ?",
+                """
+                SELECT id, password_hash
+                FROM admins
+                WHERE id = ?
+                """,
                 (session["admin_id"],),
             ).fetchone()
-            if not admin or not check_password_hash(admin["password_hash"], current_password):
-                flash("Your current password is incorrect.", "error")
-                return render_template("admin_change_password.html")
+
+            if (
+                not admin
+                or not check_password_hash(
+                    admin["password_hash"],
+                    current_password,
+                )
+            ):
+                flash(
+                    "Your current password is incorrect.",
+                    "error",
+                )
+                return render_template(
+                    "admin_change_password.html"
+                )
+
             if len(new_password) < 8:
-                flash("New password must contain at least 8 characters.", "error")
-                return render_template("admin_change_password.html")
+                flash(
+                    "New password must contain at least "
+                    "8 characters.",
+                    "error",
+                )
+                return render_template(
+                    "admin_change_password.html"
+                )
+
             if new_password != confirm_password:
-                flash("New password and confirmation do not match.", "error")
-                return render_template("admin_change_password.html")
+                flash(
+                    "New password and confirmation do not match.",
+                    "error",
+                )
+                return render_template(
+                    "admin_change_password.html"
+                )
+
             if new_password == current_password:
-                flash("Choose a password different from your current password.", "error")
-                return render_template("admin_change_password.html")
+                flash(
+                    "Choose a password different from "
+                    "your current password.",
+                    "error",
+                )
+                return render_template(
+                    "admin_change_password.html"
+                )
+
             connection.execute(
-                "UPDATE admins SET password_hash = ? WHERE id = ?",
-                (generate_password_hash(new_password), session["admin_id"]),
+                """
+                UPDATE admins
+                SET password_hash = ?
+                WHERE id = ?
+                """,
+                (
+                    generate_password_hash(new_password),
+                    session["admin_id"],
+                ),
             )
-        flash("Your admin password has been changed successfully.", "success")
+
+        flash(
+            "Your admin password has been changed successfully.",
+            "success",
+        )
         return redirect(url_for("admin.dashboard"))
 
     return render_template("admin_change_password.html")
