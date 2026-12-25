@@ -576,6 +576,21 @@ def product_details(product_id):
         "product_details.html",
         product=product,
     )
+@app.route("/test-supabase")
+def test_supabase():
+    try:
+        result = (
+            supabase.table("products")
+            .select("id")
+            .limit(1)
+            .execute()
+        )
+
+        return "Supabase Connected Successfully!"
+
+    except Exception:
+        app.logger.exception("Supabase connection error")
+        return "Supabase connection failed!", 500
 
 
 # ==================================================
