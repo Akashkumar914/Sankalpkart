@@ -12,6 +12,7 @@ from admin_routes import (
     DEFAULT_WEBSITE_SETTINGS,
 )
 from database import get_db_connection
+from supabase import create_client
 
 
 # ==================================================
@@ -19,6 +20,18 @@ from database import get_db_connection
 # ==================================================
 
 app = Flask(__name__)
+
+# ==================================================
+# SUPABASE CONNECTION
+# ==================================================
+# Set these two values in Render > Environment.
+# Never put the secret key in GitHub or frontend code.
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_SECRET_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+
+supabase = None
+if SUPABASE_URL and SUPABASE_SECRET_KEY:
+    supabase = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY)
 
 PROJECT_FOLDER = Path(__file__).resolve().parent
 SECRET_KEY_FILE = PROJECT_FOLDER / ".flask_secret_key"
@@ -578,19 +591,21 @@ def product_details(product_id):
     )
 @app.route("/test-supabase")
 def test_supabase():
-    try:
-        result = (
-            supabase.table("products")
-            .select("id")
-            .limit(1)
-            .execute()
+    if supabase is None:
+        app.logger.error(
+            "Supabase is not configured. Check SUPABASE_URL and "
+            "SUPABASE_SERVICE_ROLE_KEY in Render Environment."
         )
+        return "Supabase is not configured. Check Render environment variables.", 500
 
+    try:
+        # This checks that the credentials work and the products table is readable.
+        supabase.table("products").select("id").limit(1).execute()
         return "Supabase Connected Successfully!"
 
     except Exception:
-        app.logger.exception("Supabase connection error")
-        return "Supabase connection failed!", 500
+        app.logger.exception("Supabase connection test failed")
+        return "Supabase connection failed. Check Render logs for details.", 500
 
 
 # ==================================================
